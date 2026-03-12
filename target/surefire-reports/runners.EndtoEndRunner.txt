@@ -1,0 +1,220 @@
+-------------------------------------------------------------------------------
+Test set: runners.EndtoEndRunner
+-------------------------------------------------------------------------------
+Tests run: 115, Failures: 24, Errors: 0, Skipped: 0, Time elapsed: 349.0 s <<< FAILURE! -- in runners.EndtoEndRunner
+Attachment API testing.To verify that after GET with ID correct data should get fetched (Which is already deleted) -- Time elapsed: 0.618 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Attachement.the_attachment_response_status_code_should_be(Attachement.java:236)
+	at ✽.The Attachment response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/attachment.feature:52)
+
+Attachment API testing.To verify that after PUT request data should get removed from dataBase (Which is already deleted) -- Time elapsed: 2.935 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Attachement.the_attachment_response_status_code_should_be(Attachement.java:236)
+	at ✽.The Attachment response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/attachment.feature:57)
+
+BaseUserMessage.To verify that after GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.605 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.BaseUserMessage.the_baseusermessage_response_status_code_should_be(BaseUserMessage.java:236)
+	at ✽.The BaseUserMessage response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/baseusermessage.feature:52)
+
+BaseUserMessage.To verify that after PUT request data should get update in DataBase (Which is already deleted) -- Time elapsed: 2.950 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.BaseUserMessage.the_baseusermessage_response_status_code_should_be(BaseUserMessage.java:236)
+	at ✽.The BaseUserMessage response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/baseusermessage.feature:57)
+
+Customelement API testing.To verify that after GET with ID fetched correct data ( which is already deleted) -- Time elapsed: 0.608 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomElement.the_customelement_response_status_code_should_be(CustomElement.java:240)
+	at ✽.The CustomElement response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customelement.feature:52)
+
+Customelement API testing.To verify that after PUT request data should get update in Database (Which is already deleted) -- Time elapsed: 2.929 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomElement.the_customelement_response_status_code_should_be(CustomElement.java:240)
+	at ✽.The CustomElement response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customelement.feature:57)
+
+CustomTag API testing.To verify that after GET with ID fetched correct data #2 -- Time elapsed: 0.602 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomTag.the_customtag_response_status_code_should_be(CustomTag.java:231)
+	at ✽.The CustomTag response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customtag.feature:52)
+
+CustomTag API testing.To verify that after PUT request data should get update in DataBase #2 -- Time elapsed: 2.966 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomTag.the_customtag_response_status_code_should_be(CustomTag.java:231)
+	at ✽.The CustomTag response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customtag.feature:57)
+
+CustomTemplate API testing.To verify that after GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.806 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomTemplate.the_customtemplate_response_status_code_should_be(CustomTemplate.java:247)
+	at ✽.The CustomTemplate response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customtemplate.feature:52)
+
+CustomTemplate API testing.To verify that after PUT request data should get update in DataBase (Which is already deleted) -- Time elapsed: 3.727 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.CustomTemplate.the_customtemplate_response_status_code_should_be(CustomTemplate.java:247)
+	at ✽.The CustomTemplate response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/customtemplate.feature:57)
+
+Message API testing.To verif that  GET with ID request fetched correct data (Which is already deleted) -- Time elapsed: 0.711 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Message.the_message_response_status_code_should_be(Message.java:292)
+	at ✽.The Message response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/message.feature:46)
+
+Message API testing.To verify that after PUT request data should get update in DataBase (Which is already deleted) -- Time elapsed: 3.733 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Message.the_message_response_status_code_should_be(Message.java:292)
+	at ✽.The Message response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/message.feature:51)
+
+Reaction API testing.To verify that after GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.604 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Reaction.the_reaction_response_status_code_should_be(Reaction.java:238)
+	at ✽.The Reaction response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/reaction.feature:52)
+
+Reaction API testing.To verify that after PUT request data should get update in DataBase (Which is already deleted) -- Time elapsed: 2.915 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Reaction.the_reaction_response_status_code_should_be(Reaction.java:238)
+	at ✽.The Reaction response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/reaction.feature:57)
+
+ResorceGraph API testing.To verify that after GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.597 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.ResourceGraph.the_resource_response_status_code_should_be(ResourceGraph.java:322)
+	at ✽.The Resource response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/resourcegraph.feature:40)
+
+ResorceGraph API testing.To verify that after PUT request data should get update in DataBase (which is already deleted) -- Time elapsed: 0.605 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.ResourceGraph.the_resource_response_status_code_should_be(ResourceGraph.java:322)
+	at ✽.The Resource response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/resourcegraph.feature:45)
+
+ResourceRegistries API testing.To verify that GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.603 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.ResourceRegistries.the_resource_registries_response_status_code_should_be(ResourceRegistries.java:251)
+	at ✽.The ResourceRegistries response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/resourceregistries.feature:46)
+
+ResourceRegistries API testing.To verify that after PUT request data should get update in DataBase (which is already deleted) -- Time elapsed: 2.916 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.ResourceRegistries.the_resource_registries_response_status_code_should_be(ResourceRegistries.java:251)
+	at ✽.The ResourceRegistries response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/resourceregistries.feature:51)
+
+Tenant API testing.To verify that after GET with ID fetched correct data (Which is already deleted) -- Time elapsed: 0.605 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Tenant.the_userrecipient_response_status_code_should_be(Tenant.java:227)
+	at ✽.The Tenant response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/tenant.feature:40)
+
+Tenant API testing.To verify that after PUT request data should get update in DataBase (which is already deleted) -- Time elapsed: 2.900 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.Tenant.the_userrecipient_response_status_code_should_be(Tenant.java:227)
+	at ✽.The Tenant response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/tenant.feature:45)
+
+UserCutomTemplate API testing.To verify that after GET with ID fetched correct data (Which is already is deleted) -- Time elapsed: 0.615 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.UserCustomTemplate.the_usercustomtemplate_response_status_code_should_be(UserCustomTemplate.java:232)
+	at ✽.The UserCustomTemplate response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/usercutomtemplate.feature:58)
+
+UserCutomTemplate API testing.To verify that after PUT request data should get update in DataBase (Which is already is deleted) -- Time elapsed: 2.972 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.UserCustomTemplate.the_usercustomtemplate_response_status_code_should_be(UserCustomTemplate.java:232)
+	at ✽.The UserCustomTemplate response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/usercutomtemplate.feature:63)
+
+UserRecipient API testing.To verify that GET with ID fetched correct data (Which is already is deleted) -- Time elapsed: 0.625 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.UserRecipient.the_userrecipient_response_status_code_should_be(UserRecipient.java:237)
+	at ✽.The UserRecipient response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/userrecipient.feature:54)
+
+UserRecipient API testing.To verify that after PUT request data should get update in DataBase (Which is aleady deleted) -- Time elapsed: 2.962 s <<< FAILURE!
+java.lang.AssertionError: expected:<200> but was:<404>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at Social_comments.UserRecipient.the_userrecipient_response_status_code_should_be(UserRecipient.java:237)
+	at ✽.The UserRecipient response status code should be 200(file:///C:/Users/cpatil/eclipse-workspace/Social-comments/src/test/resources/features/userrecipient.feature:60)
+
