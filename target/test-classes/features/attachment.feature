@@ -41,6 +41,11 @@ Feature: Attachment API testing
     Then The Attachment response status code should be 200
     Then Validate Attachment API DB for db "social_comments_model_piqa" collection "Attachment" excludingEverywhere "messageid,attachments" excludeFromRequest "id,createddate,isremoved"
 
+  @Custom_Queries_For_Attachment
+  Scenario: To verify that after GET request FindByMessageIdAndIsRemoved
+    When FindByMessageIdAndIsRemoved For Attachment
+    Then The Attachment response status code should be 200
+
   @Attachment
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete Attachment with ID

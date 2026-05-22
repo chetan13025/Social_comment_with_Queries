@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
@@ -31,10 +32,13 @@ public class BaseUserMessage {
 	private String requestBody;
 	public static int BaseUserMessageId;
 	public static int MessageId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String BaseUserMessage_endpoint= ConfigReader.getProperty("basusermessage_endpoint");
+	private static String BaseUserMessage_FindByMessageIdendpoint= ConfigReader.getProperty("baseusermessage_findby");
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
 		if (current == null)
@@ -112,6 +116,89 @@ public class BaseUserMessage {
 		}
 	}
 	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id " +
+	                           "FROM BaseUserMessage " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                Number messageidTemp = (Number)rs.getObject("message_id");
+
+	                if ( messageidTemp != null) {
+	                  
+	                	messageId = messageidTemp.intValue();
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_messageId = messageId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB messageId: " + messageId);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
+	
 	
 	@Given("I have a BaseUserMessage")
 	public void i_have_a_baseusermessage() {
@@ -148,7 +235,7 @@ public class BaseUserMessage {
 		// log to extent
 		logToExtent("Create a BaseUserMessage", requestBody, response);
 		captureDbSnapshot(BaseUserMessageId, "Create a BaseUserMessage");
-		
+		DBConnection(BaseUserMessageId, "After POST");
 	}
 	@When("Fetch All BaseUserMessage Details")
 	public void Fetch_All_baseusermessage_Details() {
@@ -212,8 +299,23 @@ public class BaseUserMessage {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch BaseUserMessage (PATCH)", requestBody, response);
 		captureDbSnapshot(BaseUserMessageId, "Update Patch BaseUserMessage (PATCH)");
-		
+		DBConnection(BaseUserMessageId, "After PATCH");
 	}
+	
+	
+	
+	@When("FindByMessageIdAndIsRemovedFalse For BaseUserMessage")
+	public void findByMessageIdAndIsRemovedFalse_baseusermessage() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).when().get(baseUrl + BaseUserMessage_FindByMessageIdendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//          AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch BaseUserMessage by ID", null, response);
+	}
+	
 
 	@When("Delete BaseUserMessage with ID")
 	public void delete_baseusermessage_with_ID() {

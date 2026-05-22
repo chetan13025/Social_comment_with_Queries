@@ -6,10 +6,15 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.Assert;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -30,10 +35,18 @@ public class Reaction {
 	private String requestBody;
 	public static int ReactionId;
 	public static int MessageId,ResourceId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
+	public static String UserId;
+	public static String Rolename;
+	public static String Post_UserId;
+	public static String Post_Rolename;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String Reaction_endpoint = ConfigReader.getProperty("reaction_endpoint");
+	private static String Reaction_CountByMessageIdendpoint = ConfigReader.getProperty("reaction_countbymessageId");
+	private static String Reaction_FindByMessageIdendpoint = ConfigReader.getProperty("reaction_findbymessageid");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -110,6 +123,102 @@ public class Reaction {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+	            UserId=Post_UserId;
+	            Rolename=Post_Rolename;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+            UserId=Post_UserId;
+            Rolename=Post_Rolename;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id, userId, roleName " +
+	                           "FROM Reaction " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	            	Number messageIdTemp = (Number) rs.getObject("message_id");
+	                String UserIdTemp = rs.getString("userId");
+	                String RolenameTemp = rs.getString("roleName");
+
+	                if ( messageIdTemp != null || UserIdTemp != null || RolenameTemp != null) {
+	                  
+	                	messageId = messageIdTemp.intValue();
+	                	UserId = UserIdTemp;
+	                	Rolename = RolenameTemp;
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_messageId = messageId;
+	                    	Post_UserId = UserId;
+	                    	Post_Rolename = Rolename;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null && UserId == null && Rolename == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB messageId: " + messageId);
+	        System.out.println("DB UserId: " + UserId);
+	        System.out.println("DB Rolename: " + Rolename);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	            current.info("UserId: " + UserId);
+	            current.info("Rolename: " + Rolename);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 	@Given("I have a Reaction")
 	public void i_have_a_reaction() {
@@ -148,6 +257,7 @@ public class Reaction {
 		// log to extent
 		logToExtent("Create a Reaction", requestBody, response);
 		captureDbSnapshot(ReactionId,  "Create a Reaction");
+		DBConnection(ReactionId, "After POST");
 		
 	}
 
@@ -213,9 +323,35 @@ public class Reaction {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch Reaction (PATCH)", requestBody, response);
 		captureDbSnapshot(ReactionId,"Update Patch Reaction (PATCH)");
-		
+		DBConnection(ReactionId, "After PATCH");
 	}
 
+	@When("CountByMessageIdAndMessageIsRemovedFalse For Reaction")
+	public void countByMessageIdAndMessageIsRemovedFalse_for_reaction() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).when().get(baseUrl + Reaction_CountByMessageIdendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Reaction by ID", null, response);
+	}
+	
+	@When("FindByMessageIdAndUserIdAndRoleNameAndMessageIsRemovedFalse For Reaction")
+	public void FindByMessageIdAndUserIdAndRoleNameAndMessageIsRemovedFalse_for_reaction() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).queryParam("userId", UserId).queryParam("roleName", Rolename).when().get(baseUrl + Reaction_FindByMessageIdendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Reaction by ID", null, response);
+		Map<String, Object> params = new HashMap<>();
+		params.put("message_id", messageId);   // ✅ no parseInt
+		params.put("userId", UserId);
+		params.put("roleName", Rolename);
+		ApiDataValidator.validateQueryParamsInList(response,"_embedded.reactions",params);
+	}
 	@When("Delete Reaction with ID")
 	public void delete_reaction_with_ID() {
 		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
@@ -228,6 +364,18 @@ public class Reaction {
 		logToExtent("Delete Reaction", null, response);
 		captureDbSnapshot(ReactionId, "Delete Reaction");
 
+	}
+	
+	@Then("I validate Reaction response is {string}")
+	public void validate_response_is(String expectedValue) {
+
+	    String actualResponse = response.getBody().asString().trim();
+
+	    Assert.assertEquals(
+	            expectedValue,
+	            actualResponse,
+	            "Response mismatch"
+	    );
 	}
 
 	@Then("The Reaction response status code should be {int}")

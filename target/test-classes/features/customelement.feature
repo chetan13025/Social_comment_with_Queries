@@ -41,6 +41,11 @@ Feature: Customelement API testing
     Then The CustomElement response status code should be 200
     Then Validate CustomElement API DB for db "social_comments_model_piqa" collection "CustomElement" excludingEverywhere "null" excludeFromRequest "id,createddate"
 
+  @Custom_Queries_For_CustomElement
+  Scenario: To verify that after GET requet FindByMessageIdAndIsRemovedFalse
+    When FindByMessageIdAndIsRemovedFalse CustomElement
+    Then The CustomElement response status code should be 200
+
   @CustomElement
   Scenario: To verify that after DELETE request data should get removed from dataBase
     When Delete CustomElement with ID

@@ -138,13 +138,11 @@ public class DataCreate {
 //     int messageId = RANDOM.nextInt(50) + 1; // 1–50
 		createdDate =faker.date().past(15000, java.util.concurrent.TimeUnit.DAYS).toInstant().toString();
 		// Random file paths
-		String[] fileNames = { "report.pdf", "invoice.png", "document.docx", "image.jpg", "notes.txt", "diagram.svg" };
-		String randomFile = fileNames[RANDOM.nextInt(fileNames.length)];
-		String filePath = "C:\\\\Users\\\\cpatil\\\\Downloads\\\\" + randomFile;
+//		String[] fileNames = { "report.pdf", "invoice.png", "document.docx", "image.jpg", "notes.txt", "diagram.svg" };
+//		String randomFile = fileNames[RANDOM.nextInt(fileNames.length)];
+//		String filePath = "C:\\\\Users\\\\cpatil\\\\Downloads\\\\" + randomFile;
 		String json = "{\n" + "  \"documentId\": " + documentId + ",\n" + "  \"versionId\": " + versionId + ",\n"
-				 + "  \"attachments\": [\n" + "    {\n"
-				+ "      \"value\": \"" + filePath + "\"\n" + "    }\n" + "  ],\n" + "  \"message\": {\n"
-				+ "    \"id\": " + messageId + "\n" + "  }\n" + "}";
+				+ "  \"messageId\": " + messageId + "\n" + "}";
 
 		return json;
 	}
@@ -281,7 +279,9 @@ public class DataCreate {
 		String messagePrivacy = getRandomElement(PRIVACY_OPTIONS);
 		// Random user IDs
 		int userNum = 1000 + RANDOM.nextInt(9000);
+		int userNum1 = 1000 + RANDOM.nextInt(9000);
 		String userId = "user_" + userNum;
+		String userId1 = "user_" + userNum1;
 		boolean hasCustomTemplate = RANDOM.nextBoolean();
 	    boolean hasUserRecipient = RANDOM.nextBoolean();
 	    boolean hasChildren = RANDOM.nextBoolean();
@@ -329,7 +329,7 @@ public class DataCreate {
 	            "  \"reactionType\": \"" + reactionType + "\",\n" +
 	            "  \"roleName\": \"" + roleName + "\",\n" +
 	            "  \"updatedDate\": \"" + updatedDate + "\",\n" +
-	            "  \"userId\": \"" + userId + "\"\n" +
+	            "  \"userId\": \"" + userId1 + "\"\n" +
 	            "}";
 
 	    return json;
@@ -364,7 +364,7 @@ public class DataCreate {
 	public static void main(String[] args) {
 		
 //		System.out.println(generateResourceJson());
-		System.out.println(generateUserRecipientJson(1));
+		System.out.println(generateReactionJson(1,1));
 		
 		
 	}

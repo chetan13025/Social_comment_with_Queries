@@ -11,6 +11,8 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import DataCreate.DataCreate;
 import io.cucumber.java.en.When;
@@ -25,7 +27,6 @@ import utils.ConfigReader;
 import validators.ApiDataValidator;
 
 
-
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
 import com.aventstack.extentreports.markuputils.MarkupHelper;
@@ -33,13 +34,15 @@ import com.aventstack.extentreports.markuputils.MarkupHelper;
 public class ResourceRegistries {
 	private Response response;
 	private String requestBody;
-	public static int resourceId;
+	public static Integer resourceId;
+	public static Integer Post_resourceId;
 	public static int ResourceRegistryId;
 	public static String ResourceRegistryName;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String ResourceRegistries_endpoint = ConfigReader.getProperty("resource_registries_endpoint");
+	private static String ResourceRegistries_FindByResourceGraphIdendpoint = ConfigReader.getProperty("resourceregis_findByresourcegraphId");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -116,6 +119,88 @@ public class ResourceRegistries {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            resourceId = Post_resourceId;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        resourceId = Post_resourceId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT resourceGraph_id " +
+	                           "FROM ResourceRegistry " +
+	                           "WHERE id = ? AND isRemoved = 0  AND resourceGraph_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                Number resourceIdTemp =(Number) rs.getObject("resourceGraph_id");
+
+	                if ( resourceIdTemp != null) {
+	                  
+	                	resourceId = resourceIdTemp.intValue();
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_resourceId = resourceId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( resourceId == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB resourceId: " + resourceId);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("resourceId: " + resourceId);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 	@Given("I have a ResourceRegistries")
 	public void i_have_a_resourceregistries() {
@@ -157,6 +242,7 @@ public class ResourceRegistries {
 		// log to extent
 		logToExtent("Create ResourceRegistry", requestBody, response);
 		captureDbSnapshot(ResourceRegistryId,  "Create ResourceRegistry");
+		DBConnection(ResourceRegistryId, "After POST");
 
 
 	}
@@ -226,7 +312,22 @@ public class ResourceRegistries {
 		ResourceRegistryName = response.jsonPath().get("resourceName");
 		logToExtent("Update ResourceRegistriesID (PATCH)", requestBody, response);
 		captureDbSnapshot(ResourceRegistryId, "Update ResourceRegistriesID (PATCH)");
+		DBConnection(ResourceRegistryId, "After PATCh");
+	}
+	
+	@When("FindByResourceGraphIdAndIsRemovedFalse For ResourceRegistriesID")
+	public void FindByResourceGraphIdAndIsRemovedFalse_resourceID_Details_with_ID() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", resourceId).when()
+				.get(baseUrl + ResourceRegistries_FindByResourceGraphIdendpoint).then().extract().response();
 
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//        AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch Resource by ID", null, response);
+//		Map<String, Object> params = new HashMap<>();
+//		params.put("resource", resourceId);   
+//		ApiDataValidator.validateQueryParamsInList(response,"_embedded.resourceRegistries",params);
 	}
 
 	@When("Delete ResourceRegistriesID with ID")

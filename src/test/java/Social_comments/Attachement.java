@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -29,10 +32,13 @@ public class Attachement {
 	private String requestBody;
 	public static int AttachmentId;
 	public static int MessageId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String Attachment_endpoint = ConfigReader.getProperty("attachment_endpoint");
+	private static String Attachment_FindByMessageIdendpoint = ConfigReader.getProperty("attachement_findbyMessageId");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -110,6 +116,89 @@ public class Attachement {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id " +
+	                           "FROM Attachment " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                Number MessageIdTemp = (Number)rs.getObject("message_id");
+
+	                if ( MessageIdTemp != null) {
+	                  
+	                	messageId = MessageIdTemp.intValue();
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_messageId = messageId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB MessageId: " + messageId);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 
 	@Given("I have a Attachment")
@@ -148,6 +237,7 @@ public class Attachement {
 		// log to extent Attachment
 		logToExtent("Create a Attachment", requestBody, response);
 		captureDbSnapshot(AttachmentId,  "Create a Message");
+		DBConnection(AttachmentId, "After POST");
 		
 	}
 
@@ -163,6 +253,7 @@ public class Attachement {
 
 	}
 
+	
 	@When("Fetch Attachment Details with ID")
 	public void Fetch_attchment_Details_with_ID() {
 		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
@@ -173,6 +264,7 @@ public class Attachement {
 		System.out.println("Status Code: " + response.getStatusCode());
 		logToExtent("Fetch Attachment by ID", null, response);
 	}
+	
 
 	@When("Update Attachment")
 	public void Update_attchment() {
@@ -211,8 +303,24 @@ public class Attachement {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch Attachment (PATCH)", requestBody, response);
 		captureDbSnapshot(AttachmentId,"Update Patch Attachment (PATCH)");
-        
+		DBConnection(AttachmentId, "After PATCH");
 	}
+	
+	@When("FindByMessageIdAndIsRemoved For Attachment")
+	public void findByMessageIdAndIsRemoved_attchment() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).when()
+				.get(baseUrl + Attachment_FindByMessageIdendpoint).then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Attachment by ID", null, response);
+//		Map<String, Object> params = new HashMap<>();
+//		params.put("id", MessageId);   
+//		ApiDataValidator.validateQueryParamsInList(response,"_embedded.attachments",params);
+
+	}
+	
 
 	@When("Delete Attachment with ID")
 	public void delete_Attachment_with_ID() {

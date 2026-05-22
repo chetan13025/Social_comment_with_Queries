@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -24,16 +27,23 @@ import reports.ExtentCucumberListener;
 import utils.ConfigReader;
 import validators.ApiDataValidator;
 
-
 public class UserCustomTemplate {
 	private Response response;
 	private String requestBody;
 	public static int UserCustomTemplateId;
 	public static int CustomTemplateId;
+	public static Integer customTemplateId;
+	public static Integer Post_customTemplateId;
+	public static String Type;
+	public static String userId;
+	public static String Post_Type;
+	public static String Post_userId;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String UserCustomTemplate_endpoint = ConfigReader.getProperty("usercustomtemplate_endpoint");
+	private static String UserCustomTemplate_FindByCustomtempIdendpoint = ConfigReader.getProperty("userCustomtemplate_findbycustom");
+	private static String UserCustomTemplate_FindByCustomtempIduserIdendpoint = ConfigReader.getProperty("usercustomtempalte_findby");
 	
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -110,6 +120,105 @@ public class UserCustomTemplate {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            customTemplateId = Post_customTemplateId;
+	            Type = Post_Type;
+	            userId = Post_userId;
+	            
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        customTemplateId = Post_customTemplateId;
+            Type = Post_Type;
+            userId = Post_userId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT customTemplate_id, type, userId " +
+	                           "FROM UserCustomTemplate " +
+	                           "WHERE id = ?  AND customTemplate_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                Number customTemplateIdTemp =(Number) rs.getObject("customTemplate_id");
+	                String TypeTemp = rs.getString("type");
+	                String userIdTemp = rs.getString("userId");
+
+	                if ( customTemplateIdTemp != null &&  TypeTemp != null &&  userIdTemp != null) {
+	                  
+	                	customTemplateId = customTemplateIdTemp.intValue();
+	                	Type = TypeTemp;
+	                	userId = userIdTemp;
+	                	
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_customTemplateId = customTemplateId;
+	                    	Post_userId = userId;
+	                    	Post_Type = Type;
+	                    	
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( customTemplateId == null || userId == null || Type == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB customTemplateId: " + customTemplateId);
+	        System.out.println("DB userId: " + userId);
+	        System.out.println("DB Type: " + Type);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("customTemplateId: " + customTemplateId);
+	            current.info("userId: " + userId);
+	            current.info("Type: " + Type);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 	@Given("I have a UserCustomTemplate")
 	public void i_have_a_usercustomtemplate() {
@@ -144,7 +253,7 @@ public class UserCustomTemplate {
 		// log to extent
 		logToExtent("Create a UserCustomTemplate", requestBody, response);
 		captureDbSnapshot(UserCustomTemplateId,  "Create a UserCustomTemplate");
-		
+		DBConnection(UserCustomTemplateId, "After POST");
 	}
 	@When("Fetch All UserCustomTemplate Details")
 	public void Fetch_All_usercustomtemplate_Details() {
@@ -207,7 +316,39 @@ public class UserCustomTemplate {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch UserCustomTemplate (PATCH)", requestBody, response);
 		captureDbSnapshot(UserCustomTemplateId,  "Update Patch UserCustomTemplate (PATCH)");
-		
+		DBConnection(UserCustomTemplateId, "After PATCH");
+	}
+	@When("FindByCustomTemplateIdAndId For UserCustomTemplate")
+	public void findByCustomTemplateIdAndId_usercustomtemplate_Details_with_ID() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id",customTemplateId)
+				.when().get(baseUrl + UserCustomTemplate_FindByCustomtempIdendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//          AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch CustomTemplate by ID", null, response);
+	}
+	
+	@When("FindByCustomTemplateIdInAndTypeAndUserId For UserCustomTemplate")
+	public void findByCustomTemplateIdInAndTypeAndUserId_usercustomtemplate_Details_with_ID() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id",customTemplateId)
+				.queryParam("type",Type)
+				.queryParam("userId",userId)
+				.when().get(baseUrl + UserCustomTemplate_FindByCustomtempIduserIdendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//          AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch CustomTemplate by ID", null, response);
+		Map<String, Object> params = new HashMap<>();
+//		params.put("id", customTemplateId);
+		params.put("type",Type);
+		params.put("userId",userId);
+		ApiDataValidator.validateQueryParamsInList(response,"_embedded.userCustomTemplates",params);
 	}
 
 	@When("Delete UserCustomTemplate with ID")

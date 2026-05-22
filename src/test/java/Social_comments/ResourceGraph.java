@@ -22,10 +22,15 @@ import validators.ApiDataValidator;
 import java.io.ByteArrayInputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.Assert;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -37,6 +42,8 @@ public class ResourceGraph {
 	public static String ResourceName;
 	private Response response;
 	public String newJson1;
+	public static String  resourceId;
+	public static String  Post_resourceId;
 	private String requestBody;
 	private String requestBodyn;
 	Faker faker = new Faker();
@@ -44,6 +51,8 @@ public class ResourceGraph {
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String Resource_endpoint = ConfigReader.getProperty("resource_endpoint");
+	private static String Resource_ExistbyResourceIdendpoint = ConfigReader.getProperty("resourcegraph_existbyresourceId");
+	private static String Resource_FindbyResourceIdendpoint = ConfigReader.getProperty("resourcegraph_findbyresourceId");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -120,6 +129,89 @@ public class ResourceGraph {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            resourceId = Post_resourceId;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        resourceId = Post_resourceId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT resourceId " +
+	                           "FROM ResourceGraph " +
+	                           "WHERE id = ?  AND resourceId IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                String resourceIdTemp = rs.getString("resourceId");
+
+	                if ( resourceIdTemp != null) {
+	                  
+	                	resourceId = resourceIdTemp;
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_resourceId = resourceId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( resourceId == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB resourceId: " + resourceId);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("resourceId: " + resourceId);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 	@Given("I have a ResourceID")
 	public void i_have_a_resourceid() {
@@ -142,6 +234,7 @@ public class ResourceGraph {
 		System.out.println("Stored ResourceRID: " + ResourceRId);
 		logToExtent("Create Resource Response", requestBody, response);
 		captureDbSnapshot(ResourceId, "Create New ResourceID");
+		DBConnection(ResourceId, "After POST");
 	}
 
 	public static int getResourceId() {
@@ -281,7 +374,39 @@ public class ResourceGraph {
 		ResourceName = response.jsonPath().getString("resourceId");
 		logToExtent("Update ResourceID (PATCH)", requestBody, response);
 		captureDbSnapshot(ResourceId, "Update ResourceID (PATCH)");
+		DBConnection(ResourceId, "After PATCH");
 	}
+	
+	
+	@When("ExistsByResourceId For resourceID")
+	public void ExistsByResourceId_resourceID() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("resourceId", resourceId).when().get(baseUrl + Resource_ExistbyResourceIdendpoint )
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Resource by ID", null, response);
+
+
+	}
+	
+	@When("FindByResourceId For resourceID")
+	public void findByResourceId_resourceID() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("resourceId", resourceId).when().get(baseUrl + Resource_FindbyResourceIdendpoint )
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Resource by ID", null, response);
+		Map<String, Object> params = new HashMap<>();
+		params.put("resourceId", resourceId);   
+		ApiDataValidator.validateQueryParamsInList(response,"_embedded.behaviors",params);
+
+
+	}
+	
 
 	@When("Delete ResourceID with ID")
 	public void delete_ResourceID_with_ID() {
@@ -322,6 +447,17 @@ public class ResourceGraph {
 		assertEquals(statusCode.intValue(), response.getStatusCode());
 
 	}
+	 @Then("I validate response is {string}")
+		public void validate_response_is(String expectedValue) {
+
+		    String actualResponse = response.getBody().asString().trim();
+
+		    Assert.assertEquals(
+		            "Boolean response mismatch",
+		            expectedValue,
+		            actualResponse
+		    );
+		}
 
 	@Then("The Resource response should contain {string}")
 	public void the_resource_response_should_contain(String key) {

@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -30,10 +33,16 @@ public class CustomTemplate {
 	private String requestBody;
 	public static int CustomTemplateId;
 	public static int MessageId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
+	public static Boolean IsCurrent;
+	public static Boolean Post_Iscurrent;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String CustomTemplate_endpoint = ConfigReader.getProperty("customtemplate_endpoint");
+	private static String CustomTemplate_FindByMessageIdendpoint = ConfigReader.getProperty("customtemplate_findbymessage");
+	private static String CustomTemplate_FindByMessageIscurrentendpoint = ConfigReader.getProperty("customtempalte_findbymessageandiscurrent");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -110,6 +119,94 @@ public class CustomTemplate {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+	            IsCurrent= Post_Iscurrent;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+            IsCurrent= Post_Iscurrent;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id, isCurrent " +
+	                           "FROM CustomTemplate " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	            	Number messageIdTemp = (Number)rs.getObject("message_id");
+	                Boolean IsCurrentTemp = rs.getBoolean("isCurrent");
+
+	                if ( IsCurrentTemp != null && messageIdTemp != null) {
+	                  messageId= messageIdTemp.intValue();
+	                	IsCurrent = IsCurrentTemp;
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_Iscurrent = IsCurrent;
+	                    	Post_messageId = messageId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null || IsCurrent == null ) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB messageId: " + messageId);
+	        System.out.println("DB IsCurrent: " + IsCurrent);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	            current.info("IsCurrent: " + IsCurrent);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 
 	@Given("I have a CustomTemplate")
@@ -149,7 +246,7 @@ public class CustomTemplate {
 		logToExtent("Create a CustomTemplate", requestBody, response);
 		captureDbSnapshot(CustomTemplateId,"Create a CustomTemplate");
 		
-		
+		DBConnection(CustomTemplateId, "After POST");
 
 	}
 
@@ -223,8 +320,37 @@ public class CustomTemplate {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch CustomTemplate (PATCH)", requestBody, response);
 		captureDbSnapshot(CustomTemplateId, "Update Patch CustomTemplate (PATCH)");
-			}
+		DBConnection(CustomTemplateId, "After PATCH");	
+	}
 
+	@When("FindByMessageIdAndIsCurrentAndIsRemovedFalse For CustomTemplate")
+	public void findByMessageIdAndIsCurrentAndIsRemovedFalse_customtemplate() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId)
+				.queryParam("isCurrent", IsCurrent).when()
+				.get(baseUrl + CustomTemplate_FindByMessageIscurrentendpoint).then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch CustomTemplate by ID", null, response);
+		logToExtent("Fetch Resource by ID", null, response);
+		Map<String, Object> params = new HashMap<>();
+		params.put("isCurrent", IsCurrent);   
+		ApiDataValidator.validateQueryParamsInList(response,"_embedded.customTemplates",params);
+	}
+	
+	@When("FindByMessageIdAndIsRemovedFalseOrderByIdDesc For CustomTemplate")
+	public void findByMessageIdAndIsRemovedFalseOrderByIdDesc_customtemplate() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).when()
+				.get(baseUrl + CustomTemplate_FindByMessageIdendpoint).then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch CustomTemplate by ID", null, response);
+	}
+	
+	
 	@When("Delete CustomTemplate with ID")
 	public void delete_customtemplate_with_ID() {
 		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)

@@ -41,6 +41,11 @@ Feature: BaseUserMessage
     Then The BaseUserMessage response status code should be 200
     Then Validate BaseUserMessage API DB for db "social_comments_model_piqa" collection "BaseUserMessage" excludingEverywhere "messageid" excludeFromRequest "id,createddate,isremoved,updateddate"
 
+  @Custom_Queries_For_BaseUSerMessage
+  Scenario: To verify that after get FindByMessageIdAndIsRemovedFalse
+    When FindByMessageIdAndIsRemovedFalse For BaseUserMessage
+    Then The BaseUserMessage response status code should be 200
+
   @BaseUserMessage
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete BaseUserMessage with ID

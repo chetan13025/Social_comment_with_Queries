@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -30,10 +33,16 @@ public class CustomTag {
 	private String requestBody;
 	public static int CustomTagId;
 	public static int MessageId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
+	public static String Type;
+	public static String Post_type;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String CustomTag_endpoint = ConfigReader.getProperty("customtag_endpoint");
+	private static String CustomTag_FindByMessageIdendpoint = ConfigReader.getProperty("customtag_findbymessageid");
+	private static String CustomTag_FindByMessageIdandTypeendpoint = ConfigReader.getProperty("customtag_findbymessageandtype");
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
 		if (current == null)
@@ -109,6 +118,95 @@ public class CustomTag {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+	            Type=Post_type;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+            Type=Post_type;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id, type " +
+	                           "FROM CustomTag " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	            	 Number messageIdTemp = (Number)rs.getObject("message_id");
+	                String typeTemp = rs.getString("type");
+
+	                if ( messageIdTemp != null && typeTemp != null) {
+	                  
+	                	messageId = messageIdTemp.intValue();
+	                	Type= typeTemp;
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_messageId = messageId;
+	                    	Post_type=Type;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null ||  Type == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB messageId: " + messageId);
+	        System.out.println("DB Type: " + Type);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	            current.info("Type: " + Type);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
+	
 	@Given("I have a CustomTag")
 	public void i_have_a_customtag() {
 		requestBody = DataCreate.generateCustomTagJson(MessageId);
@@ -144,7 +242,7 @@ public class CustomTag {
 		// log to extent
 		logToExtent("Create a CustomTag", requestBody, response);
 		captureDbSnapshot(CustomTagId,  "Create a CustomTag");
-		
+		DBConnection(CustomTagId, "After POST");
 	}
 	@When("Fetch All CustomTag Details")
 	public void Fetch_All_customtag_Details() {
@@ -208,9 +306,36 @@ public class CustomTag {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch CustomTag (PATCH)", requestBody, response);
 		captureDbSnapshot(CustomTagId,  "Update Patch CustomTag (PATCH)");
-		
+		DBConnection(CustomTagId, "After PATCH");
 	}
+	
+	@When("FindByMessageIdAndIsRemovedFalse For CustomTag")
+	public void findByMessageIdAndIsRemovedFalse_for_customtag() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).when().get(baseUrl + CustomTag_FindByMessageIdendpoint)
+				.then().extract().response();
 
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//          AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch CustomTag by ID", null, response);
+	
+	}
+	@When("FindByMessageIdInAndTypeAndIsRemovedFalse CustomTag")
+	public void FindByMessageIdInAndTypeAndIsRemovedFalse_customtag() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("id", messageId).queryParam("type", Type).when().get(baseUrl + CustomTag_FindByMessageIdandTypeendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+//          AllureLogger.logResponse("Create Resource Response", response);
+		logToExtent("Fetch CustomTag by ID", null, response);
+		Map<String, Object> params = new HashMap<>();
+		params.put("type", Type);   
+		ApiDataValidator.validateQueryParamsInList(response,"_embedded.customTags",params);
+
+	}
 	@When("Delete CustomTag with ID")
 	public void delete_customtag_with_ID() {
 		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)

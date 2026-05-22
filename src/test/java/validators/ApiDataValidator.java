@@ -454,9 +454,12 @@ package validators;
 
 import java.sql.*;
 import java.util.*;
-import java.util.Locale;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.restassured.response.Response;
+
 import com.aventstack.extentreports.ExtentTest;
 import reports.ExtentCucumberListener;
 
@@ -675,4 +678,166 @@ public class ApiDataValidator {
 
     private static String td(String v){ return "<td>"+v+"</td>"; }
     private static String statusTd(String v){ return "<td><b>"+v+"</b></td>"; }
+
+    public static void validateQueryParamsInList(Response response, Object pathOrParams,
+			Map<String, Object> optionalParams) {
+
+		ExtentTest t = ExtentCucumberListener.getCurrentScenario();
+
+		String listPath = null;
+		Map<String, Object> expectedParams;
+
+// ✅ Handle both usages
+		if (pathOrParams instanceof String) {
+			listPath = (String) pathOrParams;
+			expectedParams = optionalParams;
+		} else {
+			expectedParams = (Map<String, Object>) pathOrParams;
+		}
+
+		boolean allMatch = true;
+		List<Map<String, Object>> list = null;
+
+// ✅ Explicit path
+		if (listPath != null) {
+			try {
+				list = response.jsonPath().getList(listPath);
+			} catch (Exception e) {
+// ignore
+			}
+		}
+// ✅ Auto detect
+		else {
+			try {
+				Map<String, Object> embedded = response.jsonPath().getMap("_embedded");
+
+				if (embedded != null && !embedded.isEmpty()) {
+					String firstKey = embedded.keySet().iterator().next();
+					listPath = "_embedded." + firstKey;
+					list = response.jsonPath().getList(listPath);
+				}
+			} catch (Exception e) {
+// ignore
+			}
+		}
+
+// ✅ CASE 1: LIST validation
+		if (list != null && !list.isEmpty()) {
+
+			for (Map<String, Object> item : list) {
+
+				for (Map.Entry<String, Object> entry : expectedParams.entrySet()) {
+
+					String field = entry.getKey();
+					Object expectedValue = entry.getValue();
+					Object actual = item.get(field);
+
+					boolean isMatch = validateAllValues(actual, expectedValue);
+
+					String expectedStr = expectedValue == null ? "null" : expectedValue.toString();
+					String actualStr = (actual instanceof List) ? actual.toString()
+							: (actual == null ? "null" : actual.toString());
+
+					if (!isMatch) {
+
+						allMatch = false;
+
+						if (t != null) {
+							t.fail("❌ [ " + field + " ] expected=[ "  + expectedStr +  " ] and in the response=[ " + actualStr + " ]");
+						}
+
+					} else {
+						if (t != null) {
+							t.pass("✅ [ " + field + " ] expected=[ " + expectedStr + " ] and in the response=[ " + actualStr+ " ]");
+						}
+					}
+				}
+			}
+
+		}
+// ✅ CASE 2: OBJECT validation
+		else {
+
+			for (Map.Entry<String, Object> entry : expectedParams.entrySet()) {
+
+				String field = entry.getKey();
+				Object expectedValue = entry.getValue();
+				Object actual = response.jsonPath().get(field);
+
+				boolean isMatch = validateAllValues(actual, expectedValue);
+
+				String expectedStr = expectedValue == null ? "null" : expectedValue.toString();
+				String actualStr = (actual instanceof List) ? actual.toString()
+						: (actual == null ? "null" : actual.toString());
+
+				if (!isMatch) {
+
+					allMatch = false;
+
+					if (t != null) {
+						t.fail("❌ [ " + field + " ] expected=[ "  + expectedStr +  " ] and in the response=[ "  + actualStr +  " ]");
+					}
+
+				} else {
+					if (t != null) {
+						t.pass("✅ [ " + field + " ] expected=[ "  + expectedStr +  " ] and in the response=[ "  + actualStr +  " ]");
+					}
+				}
+			}
+		}
+
+		if (!allMatch) {
+			throw new AssertionError("❌ Query param validation failed");
+		}
+	}
+
+	private static boolean validateAllValues(Object actual, Object expected) {
+
+		if (actual instanceof List) {
+
+			List<?> list = (List<?>) actual;
+
+			if (list.isEmpty())
+				return false;
+
+			for (Object val : list) {
+				if (!Objects.equals(expected == null ? null : expected.toString(),
+						val == null ? null : val.toString())) {
+					return false; // ❌ any mismatch
+				}
+			}
+			return true; // ✅ all matched
+		}
+
+		// ✅ Single value
+		return Objects.equals(expected == null ? null : expected.toString(), actual == null ? null : actual.toString());
+	}
+
+//	private static boolean validateAllValues(Object actual, Object expected) {
+//
+//	    // ✅ If actual is list → check ANY match
+//	    if (actual instanceof List) {
+//
+//	        List<?> list = (List<?>) actual;
+//
+//	        if (list.isEmpty()) return false;
+//
+//	        for (Object val : list) {
+//	            if (Objects.equals(
+//	                    expected == null ? null : expected.toString(),
+//	                    val == null ? null : val.toString()
+//	            )) {
+//	                return true; // ✅ FOUND → PASS
+//	            }
+//	        }
+//	        return false; // ❌ not found
+//	    }
+//
+//	    // ✅ Single value
+//	    return Objects.equals(
+//	            expected == null ? null : expected.toString(),
+//	            actual == null ? null : actual.toString()
+//	    );
+//	}   
+
 }

@@ -35,6 +35,11 @@ Feature: ResourceRegistries API testing
     Then The ResourceRegistries response status code should be 200
     Then Validate  ResourceRegistries API DB for db "social_comments_model_piqa" collection "ResourceRegistry" excludingEverywhere "null" excludeFromRequest "id,createddate"
 
+  @Custom_Queries_For_ResourceRegistries
+  Scenario: To verify that after GET request FindByResourceGraphIdAndIsRemovedFalse
+    When FindByResourceGraphIdAndIsRemovedFalse For ResourceRegistriesID
+    Then The ResourceRegistries response status code should be 200
+
   @ResourceRegistries
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete ResourceRegistriesID with ID

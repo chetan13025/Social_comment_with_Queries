@@ -29,6 +29,12 @@ Feature: Tenant API testing
     Then The Tenant response status code should be 200
     Then Validate  Tenant API DB for db "social_comments_model_piqa" collection "Tenant" excludingEverywhere "null" excludeFromRequest "id,createddate"
 
+  @Custom_Queries_For_Tenant
+  Scenario: To verify that after GET request ExistsByName
+    When ExistsByName For Tenant
+    Then I validate Tenant response is "true"
+    Then The Tenant response status code should be 200
+
   @Tenant
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete Tenant with ID

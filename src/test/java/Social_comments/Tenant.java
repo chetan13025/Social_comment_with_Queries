@@ -6,10 +6,15 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.Assert;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.markuputils.CodeLanguage;
@@ -29,10 +34,13 @@ public class Tenant {
 	private Response response;
 	private String requestBody;
 	public static int TenantId;
+	public static String Name;
+	public static String Post_Name;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String Tenant_endpoint = ConfigReader.getProperty("tenant_endpoint");
+	private static String Tenant_ExistsByNameendpoint = ConfigReader.getProperty("tenant_existsname");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -109,6 +117,89 @@ public class Tenant {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            Name = Post_Name;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        Name = Post_Name;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT name " +
+	                           "FROM Tenant " +
+	                           "WHERE id = ?  AND name IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                String resourceIdTemp = rs.getString("name");
+
+	                if ( resourceIdTemp != null) {
+	                  
+	                	Name = resourceIdTemp;
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_Name = Name;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( Name == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB Name: " + Name);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("Name: " + Name);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 
 	@Given("I have a Tenant")
@@ -135,7 +226,7 @@ public class Tenant {
 		// log to extent
 		logToExtent("Create a Tenant", requestBody, response);
 		captureDbSnapshot(TenantId,  "Create a Tenant");
-		
+		DBConnection(TenantId, "After POST");
 	}
 
 	@When("Fetch All Tenant Details")
@@ -202,8 +293,20 @@ public class Tenant {
 //        AllureLogger.logResponse("Create Resource Response", response);
 		logToExtent("Update Patch Tenant (PATCH)", requestBody, response);
 		captureDbSnapshot(TenantId,  "Update Patch Tenant (PATCH)");
+		DBConnection(TenantId, "After PATCH");
 		
 	}
+	@When("ExistsByName For Tenant")
+	public void ExistsByName_tenant() {
+		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+				.header("Author", author).queryParam("name", Name).when().get(baseUrl + Tenant_ExistsByNameendpoint)
+				.then().extract().response();
+
+		System.out.println("Response Body:\n" + response.getBody().asString());
+		System.out.println("Status Code: " + response.getStatusCode());
+		logToExtent("Fetch Tenant by ID", null, response);
+	}
+	
 
 	@When("Delete Tenant with ID")
 	public void delete_tenant_with_ID() {
@@ -234,6 +337,18 @@ public class Tenant {
 		}
 		assertTrue("Response does not contain key: " + key, response.getBody().asString().contains(key));
 	}
+	
+	 @Then("I validate Tenant response is {string}")
+		public void validate_response_tenant_is(String expectedValue) {
+
+		    String actualResponse = response.getBody().asString().trim();
+
+		    Assert.assertEquals(
+		            "Boolean response mismatch",
+		            expectedValue,
+		            actualResponse
+		    );
+		}
 	
 	@Then("Validate  Tenant API DB for db {string} collection {string} excludingEverywhere {string} excludeFromRequest {string}")
     public void validate_api_db_with_excludes_and_fail(String dbName, String collectionName,

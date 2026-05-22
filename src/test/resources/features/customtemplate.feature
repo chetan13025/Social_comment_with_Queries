@@ -41,6 +41,16 @@ Feature: CustomTemplate API testing
     Then The CustomTemplate response status code should be 200
     Then Validate CustomTemplate API DB for db "social_comments_model_piqa" collection "CustomTemplate" excludingEverywhere "null,usercustomtemplates" excludeFromRequest "id,createddate,updateddate"
 
+  @Custom_Queries_For_CustomTemplate
+  Scenario: To verify that after GET request FindByMessageIdAndIsRemovedFalseOrderByIdDesc
+    When FindByMessageIdAndIsRemovedFalseOrderByIdDesc For CustomTemplate
+    Then The CustomTemplate response status code should be 200
+
+  @Custom_Queries_For_CustomTemplate
+  Scenario: To verify that after GET request FindByMessageIdAndIsCurrentAndIsRemovedFalse
+    When FindByMessageIdAndIsCurrentAndIsRemovedFalse For CustomTemplate
+    Then The CustomTemplate response status code should be 200
+
   @CustomTemplate
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete CustomTemplate with ID

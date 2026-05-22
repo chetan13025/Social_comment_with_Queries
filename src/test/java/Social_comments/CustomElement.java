@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
@@ -30,10 +31,13 @@ public class CustomElement {
 	private String requestBody;
 	public static int CustomElementId;
 	public static int MessageId;
+	public static Integer messageId;
+	public static Integer Post_messageId;
 	private static String baseUrl = ConfigReader.getProperty("baseUrl");
 	private static String tenantId = ConfigReader.getProperty("tenantId");
 	private static String author = ConfigReader.getProperty("author");
 	private static String CustomElement_endpoint = ConfigReader.getProperty("customelement_endpoint");
+	private static String CustomElement_FindByMessageIdendpoint = ConfigReader.getProperty("customelement_messageid");
 
 	private void logToExtent(String action, String reqBody, Response resp) {
 		ExtentTest current = ExtentCucumberListener.getCurrentScenario();
@@ -111,6 +115,89 @@ public class CustomElement {
 			current.warning("⚠️ Failed to capture DB snapshot: " + e.getMessage());
 		}
 	}
+	
+	private void DBConnection(int behaviorId, String action) {
+
+	    ExtentTest current = ExtentCucumberListener.getCurrentScenario();
+
+	    try (Connection conn = DriverManager.getConnection(
+	            "jdbc:mysql://10.10.2.45:3306/social_comments_model_piqa", "root", "dhi123")) {
+
+	        // 🔥 If PATCH failed → use POST values
+	        if (action.toLowerCase().contains("patch") && response.getStatusCode() != 200) {
+
+	            System.out.println("⚠️ PATCH failed → using POST DB values");
+
+	            
+	            messageId = Post_messageId;
+
+	            if (current != null) {
+	                current.warning("Using POST DB values due to PATCH failure");
+	            }
+
+	            return;
+	        }
+
+	        int retries = 5;
+
+	        
+	        messageId = Post_messageId;
+
+	        while (retries-- > 0) {
+
+	            String query = "SELECT message_id " +
+	                           "FROM CustomElement " +
+	                           "WHERE id = ?  AND message_id IS NOT NULL";
+
+	            PreparedStatement ps = conn.prepareStatement(query);
+	            ps.setInt(1, behaviorId);
+
+	            ResultSet rs = ps.executeQuery();
+
+	            if (rs.next()) {
+
+	                
+	                Number resourceIdTemp = (Number)rs.getObject("message_id");
+
+	                if ( resourceIdTemp != null) {
+	                  
+	                	messageId = resourceIdTemp.intValue();
+
+	                    // ✅ Save POST values only
+	                    if (action.toLowerCase().contains("post")) {
+	                        
+	                    	Post_messageId = messageId;
+	                    }
+
+	                    break;
+	                }
+	            }
+
+	            Thread.sleep(1000);
+	        }
+
+	        if ( messageId == null) {
+	            throw new RuntimeException("❌ DB values not updated for BehaviorId: " + behaviorId);
+	        }
+
+	        // ✅ Logging
+	        
+	        System.out.println("DB messageId: " + messageId);
+
+	        if (current != null) {
+	            current.info("DB Data after: " + action);
+	            
+	            current.info("messageId: " + messageId);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+
+	        if (current != null) {
+	            current.fail("DB error: " + e.getMessage());
+	        }
+	    }
+	}
 
 	@Given("I have a CustomElement")
 	public void i_have_a_customelement() {
@@ -148,6 +235,7 @@ public class CustomElement {
 		// log to extent     CustomElement
 		logToExtent("Create a CustomElement", requestBody, response);
 		captureDbSnapshot(CustomElementId, "Create a CustomElement");
+		DBConnection(CustomElementId, "After POST");
         
 	}
 
@@ -214,9 +302,22 @@ public class CustomElement {
 //	        AllureLogger.logResponse("Create Resource Response", response);
 			logToExtent("Update Patch CustomElement (PATCH)", requestBody, response);
 			captureDbSnapshot(CustomElementId, "Update Patch CustomElement (PATCH)");
-	      
-
+			DBConnection(CustomElementId, "After PATCH");
 		}
+	 
+	 @When("FindByMessageIdAndIsRemovedFalse CustomElement")
+		public void findByMessageIdAndIsRemovedFalse_customelement_Details_with_ID() {
+			response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)
+					.header("Author", author).queryParam("id", messageId).when()
+					.get(baseUrl + CustomElement_FindByMessageIdendpoint).then().extract().response();
+
+			System.out.println("Response Body:\n" + response.getBody().asString());
+			System.out.println("Status Code: " + response.getStatusCode());
+
+			logToExtent("Fetch CustomElement by ID", null, response);
+		}
+	 
+	 
 	 @When("Delete CustomElement with ID")
 	  	public void delete_CustomElement_with_ID() {
 	  		response = given().header("Content-Type", "application/json").header("X-TENANT-ID", tenantId)

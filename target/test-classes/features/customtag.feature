@@ -41,6 +41,16 @@ Feature: CustomTag API testing
     Then The CustomTag response status code should be 200
     Then Validate CustomTag API DB for db "social_comments_model_piqa" collection "CustomTag" excludingEverywhere "null" excludeFromRequest "id,createddate"
 
+  @Custom_Queries_For_CustomTag
+  Scenario: To verify that after GET request FindByMessageIdAndIsRemovedFalse
+    When FindByMessageIdAndIsRemovedFalse For CustomTag
+    Then The CustomTag response status code should be 200
+
+  @Custom_Queries_For_CustomTag
+  Scenario: TO verify that after GET request FindByMessageIdInAndTypeAndIsRemovedFalse
+    When FindByMessageIdInAndTypeAndIsRemovedFalse CustomTag
+    Then The CustomTag response status code should be 200
+
   @CustomTag
   Scenario: To verify that after DELETE request data should get removed form DataBase
     When Delete CustomTag with ID

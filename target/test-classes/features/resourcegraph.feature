@@ -29,6 +29,17 @@ Feature: ResorceGraph API testing
     Then The Resource response status code should be 200
     Then Validate API DB for db "social_comments_model_piqa" collection "ResourceGraph" excludingEverywhere "resourceregistries.*,deleted" excludeFromRequest "id,created_date"
 
+  @Custom_Queries_For_ResourceGraph
+  Scenario: To verify that after GET request ExistsByResourceId
+    When ExistsByResourceId For resourceID
+    Then I validate response is "true"
+    Then The Resource response status code should be 200
+
+  @Custom_Queries_For_ResourceGraph
+  Scenario: To verify that after GET request FindByResourceId
+    When FindByResourceId For resourceID
+    Then The Resource response status code should be 200
+
   @ResourceGraph
   Scenario: To verify that after DELETE requet data should get removed from DataBase
     When Delete ResourceID with ID

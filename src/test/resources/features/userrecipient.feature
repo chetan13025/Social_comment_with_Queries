@@ -41,19 +41,21 @@ Feature: UserRecipient API testing
     Then The UserRecipient response status code should be 200
     Then Validate UserRecipient API DB for db "social_comments_model_piqa" collection "UserRecipient" excludingEverywhere "null" excludeFromRequest "id,createddate"
 
+  @Custom_Queries_For_UserRecipient
+  Scenario: To verify that after GET request FindByMessageId
+    When FindByMessageId UserRecipient
+    Then The UserRecipient response status code should be 200
+
   @UserRecipient
   Scenario: To verify that after DELETE request data should get removed from DataBase
     When Delete UserRecipient with ID
     Then The UserRecipient response status code should be 204
 
-    
-    
-    @Negative_Scenarioes_for_UserRecipient
+  @Negative_Scenarioes_for_UserRecipient
   Scenario: To verify that GET with ID fetched correct data (Which is already is deleted)
     When Fetch UserRecipient Details with ID
     Then The UserRecipient response status code should be 200
-  
-  
+
   @Negative_Scenarioes_for_UserRecipient
   Scenario: To verify that after PUT request data should get update in DataBase (Which is aleady deleted)
     When Update UserRecipient
